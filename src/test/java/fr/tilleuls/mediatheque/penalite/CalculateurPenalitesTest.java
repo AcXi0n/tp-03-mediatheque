@@ -12,7 +12,6 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CalculateurPenalitesTest {
 
@@ -46,9 +45,23 @@ class CalculateurPenalitesTest {
 
     @Test
     void un_retard_au_dela_de_la_tolerance_est_facture() {
-        BigDecimal montant = calculateur.calculer(empruntDe(TypeDocument.LIVRE), RETOUR_PREVU.plusDays(6));
+        assertEquals(new BigDecimal("0.60"),
+                calculateur.calculer(empruntDe(TypeDocument.LIVRE), RETOUR_PREVU.plusDays(6)));
+    }
 
-        assertTrue(montant.signum() > 0);
+    @Test
+    void exemple_de_la_spec_cinq_jours_de_retard_donnent_deux_jours_factures() {
+        assertEquals(new BigDecimal("0.40"),
+                calculateur.calculer(empruntDe(TypeDocument.LIVRE), RETOUR_PREVU.plusDays(5)));
+    }
+
+    @Test
+    void trois_jours_de_retard_restent_dans_la_tolerance() {
+        Adherent adherente = new Adherent("A-1187", "Martine Lefèvre", Categorie.ADULTE);
+        Document livre = new Document("L-0420", "Le Petit Prince", TypeDocument.LIVRE);
+        Emprunt emprunt = new Emprunt(adherente, livre, LocalDate.of(2026, 9, 22), LocalDate.of(2026, 10, 13));
+
+        assertEquals(new BigDecimal("0.00"), calculateur.calculer(emprunt, LocalDate.of(2026, 10, 16)));
     }
 
     @Test
