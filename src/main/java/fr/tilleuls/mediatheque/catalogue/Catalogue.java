@@ -15,7 +15,7 @@ public class Catalogue {
 
     private final List<Document> documents = new ArrayList<>();
 
-    public void ajouter(Document document) {
+    public synchronized void ajouter(Document document) {
         documents.add(document);
     }
 
@@ -30,7 +30,7 @@ public class Catalogue {
      *
      * @return au plus {@code maximum} documents, dans l'ordre du catalogue
      */
-    public List<Document> rechercherParTitre(String texte, int maximum) {
+    public synchronized List<Document> rechercherParTitre(String texte, int maximum) {
         String recherche = sansAccents(texte);
         List<Document> resultats = new ArrayList<>();
         for (Document document : documents) {
