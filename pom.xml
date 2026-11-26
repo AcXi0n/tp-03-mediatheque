@@ -41,6 +41,16 @@
             <version>42.7.15</version>
         </dependency>
         <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.22.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+            <version>2.22.3</version>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
@@ -72,6 +82,29 @@
                 </executions>
             </plugin>
             <plugin>
+                <!-- Jar exécutable avec ses dépendances : java -jar target/mediatheque-api.jar -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.2</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <finalName>mediatheque-api</finalName>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>fr.tilleuls.mediatheque.api.Application</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <!-- Tests de mutation : ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage -->
                 <groupId>org.pitest</groupId>
                 <artifactId>pitest-maven</artifactId>
@@ -90,6 +123,8 @@
                     <!-- Le dépôt JDBC est testé par les tests d'intégration, qui demandent PostgreSQL -->
                     <excludedClasses>
                         <param>fr.tilleuls.mediatheque.emprunt.EmpruntRepositoryJdbc</param>
+                        <!-- L'API HTTP est testée de l'extérieur, par les tests API -->
+                        <param>fr.tilleuls.mediatheque.api.*</param>
                     </excludedClasses>
                     <excludedTestClasses>
                         <param>*IT</param>
