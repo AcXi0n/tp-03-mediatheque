@@ -27,6 +27,27 @@ jobs:
         shell: bash
         run: ./mvnw -B test
 
+  mutation:
+    needs: tests-unitaires
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Tests de mutation (PIT)
+        run: ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
+      # Le rapport HTML est publié même si le seuil n'est pas atteint : c'est là qu'on en a
+      # besoin, pour voir quels mutants ont survécu.
+      - name: Rapport PIT
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-pit
+          path: target/pit-reports/
+
   tests-integration:
     needs: tests-unitaires
     runs-on: ubuntu-latest
