@@ -24,6 +24,13 @@ public class EmpruntRepositoryEnMemoire implements EmpruntRepository {
     }
 
     @Override
+    public boolean estEmpruntePar(String codeDocument, String numeroAdherent) {
+        return emprunts.stream()
+                .anyMatch(emprunt -> emprunt.document().code().equals(codeDocument)
+                        && emprunt.adherent().numero().equals(numeroAdherent));
+    }
+
+    @Override
     public int nombreEmpruntsEnCours(String numeroAdherent) {
         return (int) emprunts.stream()
                 .filter(emprunt -> emprunt.adherent().numero().equals(numeroAdherent))

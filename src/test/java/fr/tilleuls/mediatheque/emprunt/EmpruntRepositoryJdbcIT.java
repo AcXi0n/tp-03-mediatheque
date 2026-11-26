@@ -54,6 +54,15 @@ class EmpruntRepositoryJdbcIT {
         assertEquals(0, repository.nombreEmpruntsEnCours("A-9999"));
     }
 
+    @Test
+    void sait_si_un_document_est_emprunte_par_un_adherent_donne() {
+        repository.enregistrer(empruntDe("L-0001"));
+
+        assertTrue(repository.estEmpruntePar("L-0001", "A-0042"));
+        assertFalse(repository.estEmpruntePar("L-0001", "A-9999"));
+        assertFalse(repository.estEmpruntePar("L-0002", "A-0042"));
+    }
+
     private Emprunt empruntDe(String code) {
         Document livre = new Document(code, "Livre " + code, TypeDocument.LIVRE);
         return new Emprunt(adulte, livre, LocalDate.of(2026, 6, 2), LocalDate.of(2026, 6, 23));

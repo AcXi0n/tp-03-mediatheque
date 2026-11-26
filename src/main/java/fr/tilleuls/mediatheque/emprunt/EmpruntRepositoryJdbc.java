@@ -82,10 +82,18 @@ public class EmpruntRepositoryJdbc implements EmpruntRepository {
                 numeroAdherent);
     }
 
-    private int compter(String sql, String parametre) {
+    @Override
+    public boolean estEmpruntePar(String codeDocument, String numeroAdherent) {
+        return compter("SELECT COUNT(*) FROM emprunt WHERE code_document = ? AND numero_adherent = ? AND date_retour IS NULL",
+                codeDocument, numeroAdherent) > 0;
+    }
+
+    private int compter(String sql, String... parametres) {
         try (Connection connexion = connexion();
              PreparedStatement requete = connexion.prepareStatement(sql)) {
-            requete.setString(1, parametre);
+            for (int i = 0; i < parametres.length; i++) {
+                requete.setString(i + 1, parametres[i]);
+            }
             try (ResultSet resultat = requete.executeQuery()) {
                 resultat.next();
                 return resultat.getInt(1);

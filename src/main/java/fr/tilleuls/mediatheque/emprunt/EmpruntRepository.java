@@ -9,4 +9,6 @@ public interface EmpruntRepository {
     boolean estEmprunte(String codeDocument);
 
     int nombreEmpruntsEnCours(String numeroAdherent);
+
+    boolean estEmpruntePar(String codeDocument, String numeroAdherent);
 }
