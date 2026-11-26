@@ -264,6 +264,9 @@ public class ServeurApi {
         echange.getResponseHeaders().set("Content-Type", type);
         // Le portail de la ville appelle l'API depuis le navigateur
         echange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        // Pour le support : savoir quelle version tourne sans avoir accès au serveur
+        echange.getResponseHeaders().set("Server", "Mediatheque-API/1.4.0");
+        echange.getResponseHeaders().set("X-Powered-By", "Java/" + System.getProperty("java.version"));
         echange.sendResponseHeaders(statut, corps.length);
         try (OutputStream sortie = echange.getResponseBody()) {
             sortie.write(corps);
