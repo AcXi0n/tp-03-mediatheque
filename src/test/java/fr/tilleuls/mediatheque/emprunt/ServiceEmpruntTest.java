@@ -65,6 +65,18 @@ class ServiceEmpruntTest {
     }
 
     @Test
+    void le_quota_ne_compte_que_les_emprunts_de_l_adherent() {
+        Adherent voisine = new Adherent("A-0099", "Paul Durand", Categorie.ADULTE);
+        for (int i = 1; i <= 5; i++) {
+            service.emprunter(voisine, livre("L-010" + i));
+        }
+
+        Emprunt emprunt = service.emprunter(adulte, livre("L-0201"));
+
+        assertEquals("A-0042", emprunt.adherent().numero());
+    }
+
+    @Test
     void un_etudiant_peut_emprunter_jusqu_a_huit_documents() {
         Adherent etudiant = new Adherent("S-0310", "Nadia Benali", Categorie.ETUDIANT);
         for (int i = 1; i <= 8; i++) {
