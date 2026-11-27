@@ -3,3 +3,8 @@ target/
 *.iml
 .vscode/
 .DS_Store
+
+# Mesures JMeter (MED-304)
+resultats.jtl
+rapport-jmeter/
+jmeter.log

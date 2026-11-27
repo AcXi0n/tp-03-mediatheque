@@ -1,330 +1,316 @@
-# TP 2 - L'IA écrit les tests, vous en êtes responsables
+# TP 3 - La médiathèque ouvre son API
 
 **Durée** : un après-midi (environ 3 h 30)
-**Socle obligatoire** : tickets MED-201 à MED-204 · **Bonus** : MED-205
+**Socle obligatoire** : tickets MED-301 à MED-305 · **Bonus** : MED-306
 
 ## Le contexte
 
-Deuxième semaine de mission à la médiathèque **Les Tilleuls**. La CI que vous avez
-mise en place au TP 1 tourne sur `main` : tests unitaires sous Ubuntu et Windows,
-tests d'intégration contre PostgreSQL, analyse Trivy. Les règles métier sont dans
-[PROJET.md](PROJET.md).
-
-Deux nouveautés depuis la semaine dernière :
-
-- l'accueil a ouvert un ticket sur une pénalité facturée à tort ;
-- Nadia Benali, responsable de l'accueil, a écrit la spécification d'une nouvelle
-  fonctionnalité : les **réservations** ([docs/SPEC_RESERVATION.md](docs/SPEC_RESERVATION.md)).
-  Inès a préparé le squelette du code.
+Troisième semaine de mission. Les réservations sont en production. Inès a ajouté une
+**API HTTP**, pour que le portail web de la ville puisse chercher dans le catalogue,
+emprunter et réserver en ligne. Le contrat de l'API est dans
+[docs/API.md](docs/API.md).
 
 Le chef de projet vous a laissé ce message :
 
-> L'équipe a maintenant Copilot et ChatGPT. Utilisez-les, on va plus vite. Mais je
-> veux pouvoir faire confiance aux tests, qu'ils soient écrits par vous ou par une IA.
+> Le portail ouvre dans deux semaines. La mairie exige un scan de sécurité avant la
+> mise en ligne. Et Nadia me dit que le samedi, quand tout le monde cherche en même
+> temps, « ça rame ». Personne n'a testé l'API autrement qu'en cliquant dans le
+> navigateur.
 
-### L'IA dans ce TP
-
-L'IA n'est pas seulement autorisée : elle est **demandée**. Copilot (dans votre IDE)
-ou ChatGPT, au choix.
-
-Vous restez responsable de chaque test qui entre dans le dépôt. Tout ce que l'IA
-vous propose, vous le notez dans [AI_NOTES.md](AI_NOTES.md) : le prompt, ce que vous
-avez gardé, ce que vous avez rejeté, et pourquoi. C'est ce fichier qui sera regardé
-au débrief.
+Votre mission : tester l'API comme le portail l'utilisera, et mettre ces tests dans
+la CI. Fonctionnel, performance, sécurité.
 
 ### Comment lire un ticket
 
 Chaque ticket donne un **objectif** et des **critères d'acceptation**. Si vous bloquez
 plus de 10 minutes, ouvrez les indices, un par un.
 
-## Avant de commencer (10 min)
+## Avant de commencer (15 min)
 
-Même environnement qu'au TP 1 : JDK 21 et Git, ou GitHub Codespaces.
+Même environnement qu'aux TP 1 et 2 (JDK 21 et Git, ou GitHub Codespaces), plus deux
+outils à **dézipper**, sans installation :
 
-1. **Forkez** ce dépôt, clonez **votre fork**, et activez les workflows dans l'onglet
-   **Actions** de votre fork.
-2. Vérifiez que tout est vert :
+| Outil | Windows | Linux, macOS |
+|---|---|---|
+| [Hurl 8.1.0](https://github.com/Orange-OpenSource/hurl/releases/tag/8.1.0) | `hurl-8.1.0-x86_64-pc-windows-msvc.zip` | l'archive `.tar.gz` de votre système |
+| [JMeter 5.6.3](https://jmeter.apache.org/download_jmeter.cgi) | `apache-jmeter-5.6.3.zip` | `apache-jmeter-5.6.3.tgz` |
 
-   **Windows (PowerShell)**
-
-   ```powershell
-   .\mvnw.cmd test
-   ```
-
-   **Linux, macOS, Git Bash, Codespaces**
-
-   ```bash
-   ./mvnw test
-   ```
-
-3. Vérifiez votre accès à l'IA : Copilot dans VS Code ou IntelliJ (l'offre gratuite
-   suffit pour MED-201 à MED-204), ou ChatGPT dans le navigateur.
-4. Une branche par ticket, une Pull Request vers le `main` **de votre fork**.
-
-## MED-201 - « Elle a payé une pénalité qu'elle ne devait pas » · 30 min
-
-Ticket ouvert par l'accueil :
-
-> Mme Martine Lefèvre (adhérente adulte, carte A-1187) a emprunté *Le Petit Prince*
-> (livre). Retour prévu le **mardi 13/10/2026**, rendu le **vendredi 16/10/2026** :
-> 3 jours de retard, donc dans la tolérance. Elle a été facturée **0,20 €**.
-
-Les tests de `CalculateurPenalites` sont tous verts. L'équipe propose de « demander
-à l'IA d'écrire plus de tests ». Vous allez essayer, de deux façons.
-
-**Étape 1 : des tests à partir du code.** Ouvrez une nouvelle conversation avec l'IA.
-Donnez-lui **uniquement** le code de `CalculateurPenalites.java`, et demandez-lui des
-tests JUnit 5. Ajoutez-les au projet et lancez-les. Notez le résultat.
-
-**Étape 2 : des tests à partir de la spécification.** Ouvrez une **nouvelle**
-conversation. Donnez-lui **uniquement** la section « Pénalités de retard » de
-`PROJET.md`, et la signature publique de la classe (le constructeur et `calculer`).
-Demandez-lui des tests JUnit 5. Ajoutez-les et lancez-les. Notez le résultat.
-
-**Étape 3 : comprendre et corriger.**
-
-**Critères d'acceptation**
-- Un test reproduit exactement le cas de Mme Lefèvre. Il est rouge avant la
-  correction et vert après.
-- Le bug est corrigé dans le code. Aucun test existant n'a été supprimé.
-- Dans `AI_NOTES.md`, vous expliquez pourquoi les tests de l'étape 1 étaient verts.
-
-<details>
-<summary>Indice 1</summary>
-
-Pour écrire un test, il faut une **valeur attendue**. Dans l'étape 1, où l'IA
-a-t-elle trouvé ses valeurs attendues ? Lisez la javadoc de `joursDeRetard`.
-</details>
-
-<details>
-<summary>Indice 2</summary>
-
-Relisez le test existant `un_retard_au_dela_de_la_tolerance_est_facture`. Que
-vérifie-t-il **vraiment** ?
-</details>
-
-**Question pour le débrief** : quand on demande à une IA de tester un code, qu'est-ce
-qu'elle teste vraiment ?
-
-## MED-202 - Mesurer la force des tests · 35 min
-
-« Les tests sont bons : 93 % de couverture sur les pénalités. » La couverture dit quelles
-lignes ont été **exécutées** par les tests. Elle ne dit pas si les tests auraient
-**remarqué** une erreur sur ces lignes.
-
-**Le test de mutation** répond à cette question. L'outil **PIT** modifie votre code,
-une petite modification à la fois : un `<=` devient `<`, un `+` devient `-`, un
-`return x` devient `return null`… Chaque version modifiée s'appelle un **mutant**.
-Pour chaque mutant, PIT relance les tests :
-
-- au moins un test échoue : le mutant est **tué**, vos tests ont vu l'erreur ;
-- tous les tests passent : le mutant a **survécu**, vos tests n'ont rien vu.
-
-**Objectif** : mesurer la force des tests existants, puis la renforcer avec l'aide de
-l'IA.
-
-**Étape 1 : installer PIT.** Ajoutez ce plugin dans la section `<plugins>` du
-`pom.xml` :
-
-```xml
-<plugin>
-    <groupId>org.pitest</groupId>
-    <artifactId>pitest-maven</artifactId>
-    <version>1.30.2</version>
-    <dependencies>
-        <dependency>
-            <groupId>org.pitest</groupId>
-            <artifactId>pitest-junit5-plugin</artifactId>
-            <version>1.2.3</version>
-        </dependency>
-    </dependencies>
-    <configuration>
-        <targetClasses>
-            <param>fr.tilleuls.mediatheque.*</param>
-        </targetClasses>
-        <excludedClasses>
-            <param>fr.tilleuls.mediatheque.emprunt.EmpruntRepositoryJdbc</param>
-        </excludedClasses>
-        <excludedTestClasses>
-            <param>*IT</param>
-        </excludedTestClasses>
-        <timestampedReports>false</timestampedReports>
-    </configuration>
-</plugin>
-```
-
-**Étape 2 : lancer PIT et lire le rapport.**
+Dézippez-les par exemple dans `C:\outils\` (Windows) ou `~/outils/`. Vérifiez :
 
 **Windows (PowerShell)**
 
 ```powershell
-.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage
+C:\outils\hurl-8.1.0-x86_64-pc-windows-msvc\hurl.exe --version
+C:\outils\apache-jmeter-5.6.3\bin\jmeter.bat --version
+```
+
+**Linux, macOS, Git Bash**
+
+```bash
+~/outils/hurl-8.1.0-<votre-systeme>/bin/hurl --version
+~/outils/apache-jmeter-5.6.3/bin/jmeter --version
+```
+
+Ensuite, comme d'habitude : **forkez** ce dépôt, clonez **votre fork**, activez les
+workflows dans l'onglet **Actions**. Une branche par ticket, une Pull Request vers le
+`main` de votre fork.
+
+## MED-301 - Démarrer l'API et l'appeler · 20 min
+
+**Objectif** : faire tourner l'API sur votre poste, et écrire votre premier test Hurl.
+
+**Windows (PowerShell)**
+
+```powershell
+.\mvnw.cmd package -DskipTests
+java -jar target\mediatheque-api.jar
 ```
 
 **Linux, macOS, Git Bash, Codespaces**
 
 ```bash
-./mvnw test-compile org.pitest:pitest-maven:mutationCoverage
+./mvnw package -DskipTests
+java -jar target/mediatheque-api.jar
 ```
 
-Ouvrez `target/pit-reports/index.html` dans un navigateur. Cliquez sur une classe :
-les lignes en rouge portent des mutants survivants.
+Ouvrez http://localhost:8080 dans un navigateur, et cliquez sur les liens. L'API
+tourne tant que la fenêtre du terminal est ouverte : lancez vos tests depuis un
+**second** terminal.
 
-Les classes de réservation apparaissent en *no coverage* : c'est normal, elles
-seront traitées dans MED-203.
+Un fichier Hurl décrit des requêtes, chacune suivie de ce qu'on attend de la
+réponse :
 
-**Étape 3 : tuer les mutants survivants.** Pour chacun, demandez à l'IA un test qui
-le tue, en lui donnant la ligne et la description du mutant. Relisez ce qu'elle
-propose avant de l'ajouter.
+```hurl
+GET {{base}}/health
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "UP"
+```
+
+`{{base}}` est une variable, donnée au lancement. Le même test pourra ainsi viser
+votre poste ou la CI :
+
+```bash
+hurl --test --variable base=http://localhost:8080 tests-api/
+```
 
 **Critères d'acceptation**
-- Dans `AI_NOTES.md` : la couverture de lignes et le score de mutation, **avant** et
-  **après** vos nouveaux tests.
-- Chaque mutant survivant dans les paquets `emprunt` et `penalite` est soit tué par
-  un nouveau test, soit expliqué : pourquoi aucun test ne peut le tuer.
-- Au moins un test proposé par l'IA a été modifié ou rejeté, et vous expliquez
-  pourquoi.
+- Le fichier `tests-api/health.hurl` passe.
+- Il vérifie aussi que la réponse est bien du JSON (en-tête `Content-Type`).
+
+## MED-302 - Tester l'API à partir du contrat · 40 min
+
+**Objectif** : vérifier que l'API respecte [docs/API.md](docs/API.md), endpoint par
+endpoint.
+
+Comme au TP 2 avec les spécifications : la valeur attendue vient du **contrat**, pas
+de ce que l'API répond aujourd'hui. Si les deux ne sont pas d'accord, c'est l'API qui
+a tort.
+
+**Critères d'acceptation**
+- Chaque endpoint du contrat a au moins un test du cas nominal.
+- Chaque code d'erreur décrit dans le contrat (`400`, `404`, `409`) est testé au
+  moins une fois, avec le corps `{"erreur": ...}`.
+- Au moins un test enchaîne deux requêtes : il réutilise une valeur de la première
+  réponse dans la seconde.
+- Les écarts entre l'API et le contrat sont corrigés **dans le code**, pas dans les
+  tests.
 
 <details>
 <summary>Indice 1</summary>
 
-« *changed conditional boundary* » : PIT a remplacé un `<=` par un `<` (ou
-l'inverse). Cherchez la valeur pour laquelle les deux versions donnent un résultat
-différent. Et si cette valeur n'existe pas ?
+Hurl sait passer des paramètres (`[Query]`), compter les éléments d'une liste
+(`jsonpath "$" count == 20`) et capturer une valeur pour la réutiliser
+(`[Captures]`). Voir la [documentation de Hurl](https://hurl.dev/docs/hurl-file.html).
 </details>
 
 <details>
 <summary>Indice 2</summary>
 
-« *replaced boolean return with true* » dans un filtre : le filtre laisse tout
-passer. Vos tests mettent-ils en jeu **plusieurs** adhérents ?
+Vos tests passent une fois, puis échouent si vous les relancez ? Les données sont en
+mémoire : un document emprunté le reste jusqu'au redémarrage de l'API. Et
+`hurl --test` lance les fichiers **en parallèle** : deux fichiers ne doivent pas
+emprunter le même document.
 </details>
 
-**Question pour le débrief** : 93 % de couverture de lignes sur les pénalités, et un
-bug qui facturait les adhérents à tort. Que mesurait vraiment la couverture ?
+<details>
+<summary>Indice 3</summary>
 
-## MED-203 - Les réservations, en TDD avec l'IA · 60 min
+Relisez la phrase du contrat : « le portail ne lit pas le texte de l'erreur ». Que
+voit un usager si l'API répond `200` à une demande refusée ?
+</details>
 
-**Objectif** : implémenter les réservations décrites dans
-[docs/SPEC_RESERVATION.md](docs/SPEC_RESERVATION.md) (US 1 à 3), en écrivant les
-tests **avant** le code.
+**Question pour le débrief** : que se passait-il, côté portail, pour un usager dont la
+réservation était refusée ?
 
-Inès a préparé le squelette : `Reservation`, `StatutReservation`, le dépôt en mémoire,
-et `ServiceReservation`, dont les méthodes sont vides.
+## MED-303 - Les tests API dans la CI · 30 min
 
-**Étape 1 : lister les cas, sans IA (10 min).** Lisez la spécification. Dans
-`AI_NOTES.md`, listez les cas à tester : une ligne par cas, la règle concernée (R1 à
-R9), et son type (nominal, limite ou erreur).
-
-**Étape 2 : faire générer les tests.** Donnez à l'IA la spécification et les classes
-du squelette. Demandez-lui les tests JUnit 5 de `ServiceReservation`. Comparez avec
-votre liste :
-
-- les cas que l'IA a trouvés et pas vous ;
-- les cas que vous avez trouvés et pas l'IA ;
-- les règles que l'IA a **supposées**, alors que la spécification ne dit rien.
-
-**Étape 3 : implémenter.** Lancez les tests : ils doivent être rouges. Implémentez
-`ServiceReservation` jusqu'à ce qu'ils soient verts. Ne modifiez pas un test pour le
-faire passer. Si un test est faux par rapport à la spécification, corrigez-le, et
-notez-le.
-
-> **La spécification n'est pas parfaite.** Quand vous, ou l'IA, devez supposer
-> quelque chose qu'elle ne dit pas, ne tranchez pas seuls : demandez à Nadia. Pendant
-> le TP, Nadia, c'est votre formateur.
+**Objectif** : à chaque push, la CI démarre l'API et lance vos tests Hurl.
 
 **Critères d'acceptation**
-- Chaque règle de R1 à R9 a au moins un test, dont le nom ou un commentaire cite la
-  règle.
-- L'exemple complet de la spécification est un test.
-- Tous les tests sont verts, en local et dans la CI.
-- PIT ne laisse aucun mutant survivant dans le paquet `reservation`, ou chaque
-  survivant est expliqué dans `AI_NOTES.md`.
-- Chaque décision qui ne vient pas de la spécification a été validée par Nadia, et
-  notée dans `AI_NOTES.md`.
+- Un job `tests-api`, qui ne démarre que si `tests-unitaires` est vert.
+- Il installe Hurl dans une **version précise** (pas « la dernière »).
+- Il construit le jar, démarre l'API en arrière-plan, et attend qu'elle réponde sur
+  `/health` (60 secondes au maximum) avant de lancer les tests.
+- Le job échoue si un test échoue. Les logs de l'API sont affichés quand le job
+  échoue.
+- Un rapport JUnit et un rapport HTML sont téléchargeables depuis le run, **même
+  quand les tests échouent**.
 
 <details>
 <summary>Indice 1</summary>
 
-`ServiceReservation` reçoit une `Clock`, comme `ServiceEmprunt` depuis le TP 1. Dans
-un test qui se déroule sur plusieurs jours, créez un service par jour, avec une
-horloge figée sur ce jour, et les mêmes dépôts.
-</details>
-
-<details>
-<summary>Indice 2 (à n'ouvrir qu'après l'étape 2)</summary>
-
-Relisez R1 mot à mot : **qui** peut réserver un document emprunté ?
-</details>
-
-<details>
-<summary>Indice 3 (à n'ouvrir qu'après l'étape 2)</summary>
-
-R2 et R3 parlent de réservations « en cours ». Une réservation **disponible**,
-c'est-à-dire mise de côté à l'accueil, est-elle en cours ? La spécification le
-dit-elle ?
-</details>
-
-**Question pour le débrief** : combien de règles l'IA a-t-elle inventées sans le
-signaler ?
-
-## MED-204 - Une quality gate sur la force des tests · 25 min
-
-**Objectif** : la CI refuse une Pull Request qui affaiblit les tests.
-
-**Critères d'acceptation**
-- Un job `mutation`, qui ne démarre que si `tests-unitaires` est vert, lance PIT.
-- Le job échoue si le score de mutation passe sous un **seuil** que vous avez
-  choisi. Vous justifiez ce seuil dans `AI_NOTES.md` : ni 0, ni 100.
-- Le rapport HTML de PIT est téléchargeable depuis le run, **même quand le job
-  échoue**.
-- La preuve : une Pull Request qui supprime tous les `assertEquals` de
-  `ServiceReservationTest` est rouge. Fermez-la ensuite sans la merger.
-
-<details>
-<summary>Indice 1</summary>
-
-PIT a une option `mutationThreshold`. Mesurez votre score, puis essayez la Pull
-Request de preuve : quel score obtient-elle ?
+Sur le runner Linux : `java -jar target/mediatheque-api.jar > api.log 2>&1 &` démarre
+l'API en arrière-plan. Une boucle `for i in $(seq 1 30)` avec
+`curl -sf http://localhost:8080/health` et `sleep 2` permet d'attendre.
 </details>
 
 <details>
 <summary>Indice 2</summary>
 
-L'action `actions/upload-artifact` publie des fichiers avec le run. Pour qu'un step
-s'exécute même après l'échec d'un step précédent : `if: ${{ !cancelled() }}`.
+Hurl produit des rapports avec `--report-junit` et `--report-html`. Pour un step qui
+ne tourne qu'en cas d'échec : `if: failure()`. Pour un step qui tourne dans tous
+les cas : `if: ${{ !cancelled() }}`.
 </details>
 
-**Question pour le débrief** : pourquoi ne pas exiger 100 % ?
+**Question pour le débrief** : pourquoi installer une version précise de Hurl, plutôt
+que la dernière ?
 
-## MED-205 (bonus) - Copilot relit vos Pull Requests · 30 min
+## MED-304 - « Ça rame le samedi » · 40 min
 
-**Prérequis** : la revue de code par Copilot est incluse dans Copilot Student
-(gratuit via [GitHub Education](https://education.github.com)), pas dans l'offre
-gratuite. Sans elle, faites le même exercice en collant le diff de la Pull Request
-dans Copilot Chat ou ChatGPT.
+**Objectif** : vérifier l'exigence de performance du contrat (moins de 300 ms, avec
+une vingtaine d'usagers en même temps), trouver pourquoi elle n'est pas tenue, et la
+surveiller dans la CI.
 
-**Objectif** : mesurer ce qu'une revue par IA apporte, et où elle s'arrête.
+**Étape 1 : un test de temps de réponse.** Ajoutez à vos tests Hurl une recherche
+d'un titre que la médiathèque n'a pas (`titre=germinal`), avec l'assertion
+`duration < 300`. Lancez-le.
 
-1. Dans **Settings → Rules → Rulesets** de votre fork, créez une règle sur `main`
-   avec *Automatically request Copilot code review*.
-2. Ouvrez une Pull Request qui ajoute un test volontairement faible, par exemple un
-   test de réservation qui ne vérifie qu'un `assertNotNull`. Copilot le signale-t-il ?
-3. Ajoutez un fichier `.github/copilot-instructions.md` qui décrit ce que vous
-   attendez d'une revue de tests sur ce projet. Ouvrez une nouvelle Pull Request du
-   même genre et comparez.
-4. Redemandez une revue sur la même Pull Request. Obtenez-vous les mêmes remarques ?
+**Étape 2 : un test de charge.** Le plan JMeter [perf/recherche.jmx](perf/recherche.jmx)
+simule des usagers qui cherchent dans le catalogue. Ouvrez-le dans l'interface de
+JMeter (`jmeter.bat` ou `jmeter`, sans argument) pour voir comment il est construit.
+Puis lancez-le en ligne de commande, d'abord avec **1** usager, puis avec **20** :
+
+**Windows (PowerShell)**
+
+```powershell
+C:\outils\apache-jmeter-5.6.3\bin\jmeter.bat -n -t perf\recherche.jmx -Jutilisateurs=20 -l resultats.jtl -e -o rapport-jmeter
+```
+
+**Linux, macOS, Git Bash**
+
+```bash
+~/outils/apache-jmeter-5.6.3/bin/jmeter -n -t perf/recherche.jmx -Jutilisateurs=20 -l resultats.jtl -e -o rapport-jmeter
+```
+
+Ouvrez `rapport-jmeter/index.html`. Relevez le temps de réponse au 95e percentile
+(P95) et le débit (requêtes par seconde). Supprimez `resultats.jtl` et
+`rapport-jmeter` avant chaque nouveau lancement.
+
+**Étape 3 : trouver et corriger.** Puis relancez les mesures.
+
+**Étape 4 : dans la CI.** Un job `performance` lance le plan avec 20 usagers.
 
 **Critères d'acceptation**
-- Dans `AI_NOTES.md` : ce que Copilot a trouvé et manqué, avec et sans le fichier
-  d'instructions.
-- Votre position, argumentée : une approbation de Copilot doit-elle compter pour
-  autoriser un merge sur `main` ?
+- Dans `NOTES.md` : le P95 et le débit, avec 1 et 20 usagers, avant et après la
+  correction.
+- Après correction, le P95 avec 20 usagers est sous les 300 ms, sur votre poste.
+- La correction ne réintroduit pas le bug que le code actuel corrigeait.
+- Le job `performance` échoue si le P95 dépasse 300 ms. Le rapport HTML de JMeter
+  est téléchargeable depuis le run.
 
-**Question pour le débrief** : au TP 1, on a rendu la pipeline déterministe. Une revue
-par IA l'est-elle ? Quelle place lui donner dans la CI ?
+<details>
+<summary>Indice 1</summary>
+
+Avec 20 usagers au lieu d'un seul, le débit a-t-il beaucoup augmenté ? Si le débit
+plafonne quand on ajoute des usagers, les requêtes s'attendent les unes les autres.
+</details>
+
+<details>
+<summary>Indice 2</summary>
+
+`git log -p -- src/main/java/fr/tilleuls/mediatheque/catalogue/Catalogue.java`.
+Lisez le message du dernier commit : quel problème corrigeait-il ? Il ne faut pas le
+faire revenir.
+</details>
+
+<details>
+<summary>Indice 3</summary>
+
+À chaque recherche, que recalcule `rechercherParTitre` pour les 100 000 documents,
+alors que ça pourrait l'être une seule fois ?
+</details>
+
+<details>
+<summary>Indice 4</summary>
+
+Le rapport HTML de JMeter s'accompagne d'un fichier `statistics.json`. Le P95 de
+l'ensemble des requêtes y est dans `.Total.pct2ResTime`. `jq` est installé sur les
+runners GitHub.
+</details>
+
+**Questions pour le débrief** : pourquoi le test Hurl de l'étape 1 n'a-t-il rien vu ?
+Peut-on se fier à une mesure de performance faite sur un runner GitHub ?
+
+## MED-305 - Le scan de sécurité de la mairie · 35 min
+
+**Objectif** : scanner l'API avec OWASP ZAP dans la CI, traiter chaque alerte, puis
+rendre le scan bloquant.
+
+**Critères d'acceptation**
+- Un job `securite-api`, qui ne démarre que si `tests-api` est vert, démarre l'API et
+  lance le scan *baseline* de ZAP avec l'action `zaproxy/action-baseline`.
+- Le rapport du scan est téléchargeable depuis le run.
+- Chaque alerte est traitée : **corrigée** dans le code, ou **ignorée avec une
+  justification écrite** dans un fichier de règles `.zap/rules.tsv`.
+- Une fois toutes les alertes traitées, le job **échoue** si une nouvelle alerte
+  apparaît.
+- Dans `NOTES.md` : pour chaque alerte, ce que vous avez décidé et pourquoi.
+
+<details>
+<summary>Indice 1</summary>
+
+Lisez la [documentation de l'action](https://github.com/zaproxy/action-baseline) :
+regardez les options `rules_file_name`, `fail_action` et `allow_issue_writing`. Sans
+cette dernière, l'action ouvre une *issue* dans votre dépôt à chaque scan.
+</details>
+
+<details>
+<summary>Indice 2</summary>
+
+Dans `rules.tsv`, une ligne par règle : l'identifiant de la règle, `IGNORE`, `WARN`
+ou `FAIL`, puis un commentaire. Les colonnes sont séparées par des **tabulations**.
+L'identifiant de chaque règle figure dans le rapport.
+</details>
+
+<details>
+<summary>Indice 3</summary>
+
+Relisez la section « Règles communes » de [docs/API.md](docs/API.md) : **qui** a
+besoin d'appeler l'API depuis un navigateur ?
+</details>
+
+**Question pour le débrief** : le scan est vert. L'API est-elle sûre ?
+
+## MED-306 (bonus) - Des dépendances à jour · 25 min
+
+**Objectif** : être prévenu, par une Pull Request, quand une dépendance ou une action
+GitHub a une nouvelle version.
+
+**Critères d'acceptation**
+- Dependabot surveille les dépendances Maven **et** les actions GitHub du workflow,
+  une fois par semaine.
+- Les mises à jour mineures et correctives sont regroupées en une seule Pull Request.
+- Au moins une Pull Request de Dependabot a été ouverte sur votre fork, et la CI a
+  tourné dessus.
+- Dans `NOTES.md` : votre position, argumentée. Faut-il merger automatiquement une
+  mise à jour corrective quand la CI est verte ?
+
+**Question pour le débrief** : qu'est-ce que votre CI vérifie vraiment, quand elle
+passe au vert sur une Pull Request de Dependabot ?
 
 ## Ce que vous rendez
 
 - Le lien vers votre fork, avec le workflow final sur `main`.
-- Le fichier `AI_NOTES.md` complété.
+- Un fichier `NOTES.md` à la racine : pour chaque ticket, 3 ou 4 lignes. Ce que
+  vous avez trouvé, ce que vous avez changé, pourquoi, et les mesures demandées.
