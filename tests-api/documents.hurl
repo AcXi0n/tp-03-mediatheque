@@ -28,3 +28,11 @@ HTTP 404
 [Asserts]
 header "Content-Type" contains "application/json"
 jsonpath "$.erreur" exists
+
+GET {{base}}/api/documents?titre=germinal
+HTTP 200
+[Asserts]
+header "Content-Type" contains "application/json"
+jsonpath "$" isCollection
+jsonpath "$" count == 0
+duration < 300
