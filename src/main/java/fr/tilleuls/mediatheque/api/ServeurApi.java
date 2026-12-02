@@ -269,9 +269,13 @@ public class ServeurApi {
             echange.getResponseHeaders().set("Vary", "Origin");
         }
 
-        echange.getResponseHeaders().set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+        echange.getResponseHeaders().set("Content-Security-Policy",
+                "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'");
         echange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
         echange.getResponseHeaders().set("X-Frame-Options", "DENY");
+        echange.getResponseHeaders().set("Cross-Origin-Embedder-Policy", "require-corp");
+        echange.getResponseHeaders().set("Cross-Origin-Opener-Policy", "same-origin");
+        echange.getResponseHeaders().set("Cross-Origin-Resource-Policy", "same-origin");
         echange.getResponseHeaders().set("Cache-Control", "no-store");
         echange.getResponseHeaders().set("Referrer-Policy", "no-referrer");
         echange.getResponseHeaders().set("Permissions-Policy", "geolocation=(), camera=(), microphone=()");

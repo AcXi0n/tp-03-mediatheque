@@ -22,3 +22,8 @@
 - `Referrer-Policy: no-referrer` : ajouté pour ne pas divulguer l'adresse de l'API dans les référents sortants.
 - `Permissions-Policy` : ajoutée pour désactiver les fonctionnalités navigateur géolocalisation, caméra et microphone inutiles pour l'API.
 - `.zap/rules.tsv` : initialement vide. Les alertes ZAP seront ignorées uniquement après inspection du rapport, avec une justification dans ce fichier et une entrée ci-dessous.
+- **CSP: Failure to Define Directive with No Fallback** : corrigé en déclarant explicitement `base-uri 'none'`, `form-action 'none'`, `object-src 'none'` et `frame-ancestors 'none'`, sans rechercher d'ignorance ZAP.
+- **Cross-Origin-Embedder-Policy Header Missing or Invalid** : corrigé avec `Cross-Origin-Embedder-Policy: require-corp`.
+- **Cross-Origin-Opener-Policy Header Missing or Invalid** : corrigé avec `Cross-Origin-Opener-Policy: same-origin`.
+- **Cross-Origin-Resource-Policy Header Missing or Invalid** : corrigé avec `Cross-Origin-Resource-Policy: same-origin`. Cette API JSON n'est pas conçue pour servir des ressources embarquées depuis d'autres origines.
+- **Non-Storable Content** : aucune exception ajoutée à ZAP. Le diagnostic est cohérent avec `Cache-Control: no-store`; il est informatif et protège les réponses métier contre la mise en cache.
