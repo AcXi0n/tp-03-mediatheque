@@ -135,3 +135,48 @@ jobs:
           name: rapport-tests-hurl
           path: target/hurl-reports/
 
+  performance:
+    runs-on: ubuntu-24.04
+    needs: tests-unitaires
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Installe JMeter 5.6.3
+        run: |
+          curl -L https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz -o jmeter.tgz
+          tar -xzf jmeter.tgz
+      - name: Construit le JAR de l'application
+        run: ./mvnw -B package -DskipTests
+      - name: Lance l'application
+        run: java -jar target/mediatheque-api.jar > api.log 2>&1 &
+      - name: Attente de la disponibilité de l'API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "L'API n'a pas répondu sur /health après 60 secondes"
+          exit 1
+      - name: Test de charge avec 20 utilisateurs
+        run: apache-jmeter-5.6.3/bin/jmeter -n -t perf/recherche.jmx -Jutilisateurs=20 -l resultats.jtl -e -o rapport-jmeter
+      - name: Vérifie le P95
+        run: |
+          p95=$(python3 -c 'import json; print(json.load(open("rapport-jmeter/statistics.json"))["Total"]["pct2ResTime"])')
+          echo "P95: ${p95} ms"
+          python3 -c "import sys; sys.exit(0 if float('$p95') < 300 else 1)"
+      - name: Affichage logs API
+        if: ${{ failure() }}
+        run: cat api.log
+      - name: Rapport JMeter
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-jmeter
+          path: rapport-jmeter/
+
